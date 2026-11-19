@@ -46,6 +46,10 @@ http {
         postpone_output 0;
         limit_traffic_rate zone=rate rate=10k;
 
+        location = /inherited {
+            alias %%TESTDIR%%/inherited;
+        }
+
         location = /data {
             alias %%TESTDIR%%/data;
         }
@@ -71,13 +75,16 @@ http {
 
 EOF
 
+# Keep the response larger than two seconds of send credit in case the
+# response headers cross a second boundary.
+$t->write_file('inherited', 'X' x 24000);
 $t->write_file('data', 'X' x 20000);
 $t->run();
 
 ###############################################################################
 
-my ($response, $elapsed) = timed_get('/data?key=one', 8080);
-is(http_content($response), 'X' x 20000,
+my ($response, $elapsed) = timed_get('/inherited?key=one', 8080);
+is(http_content($response), 'X' x 24000,
 	'inherited traffic limit preserves response body');
 cmp_ok($elapsed, '>=', 0.9, 'inherited traffic limit delays response');
 
