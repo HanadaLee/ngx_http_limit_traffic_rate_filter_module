@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.2
+
+### Maintenance
+
+- Group adjacent conditional compilation guards. Rate selection and configuration inheritance are unchanged.
+
 ## 2.1.1
 
 ### Tests
