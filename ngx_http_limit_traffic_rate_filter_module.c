@@ -684,9 +684,6 @@ ngx_http_limit_traffic_rate(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
 #if (NGX_EXPR)
     ngx_expr_when_id_t                    expr_id;
     ngx_conf_expr_ptr_ctx_t              *ctx;
-#endif
-
-#if (NGX_EXPR)
 
     expr_id = ngx_expr_get_associated_when_id(cf);
 
