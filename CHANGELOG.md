@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+### Tests
+
+- Increase the inherited rate-limit test response to 24,000 bytes so crossing a one-second accounting boundary still requires a delay.
+
 ## 2.1.0
 
 ### Changed
