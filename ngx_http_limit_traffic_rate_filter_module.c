@@ -38,7 +38,7 @@ typedef struct {
 typedef struct {
 
 #if (NGX_EXPR)
-    ngx_array_t                         *limits;
+    ngx_array_t                          *limits;
 #else
     ngx_http_limit_traffic_rate_limit_t  *limit;
 #endif
@@ -192,6 +192,7 @@ static ngx_int_t
 ngx_http_limit_traffic_rate_header_filter(ngx_http_request_t *r)
 {
     size_t                                  n;
+    u_short                                 connections;
     uint32_t                                hash;
     ngx_str_t                               key;
     ngx_int_t                               status;
@@ -336,13 +337,15 @@ ngx_http_limit_traffic_rate_header_filter(ngx_http_request_t *r)
     }
 
     rctx->node = node;
+    connections = lr->conn;
 
     ngx_log_debug2(NGX_LOG_DEBUG_HTTP, r->connection->log, 0,
                    "limit traffic rate: %08XD conn=%d", node->key, lr->conn);
 
     ngx_shmtx_unlock(&shpool->mutex);
 
-    ngx_http_limit_traffic_rate_update(r, rctx);
+    r->limit_rate = ngx_http_limit_traffic_rate_share(rctx->limit, connections);
+    r->limit_rate_set = 1;
 
     return ngx_http_next_header_filter(r);
 
@@ -379,7 +382,8 @@ static void
 ngx_http_limit_traffic_rate_update(ngx_http_request_t *r,
     ngx_http_limit_traffic_rate_req_ctx_t *ctx)
 {
-    ngx_slab_pool_t                    *shpool;
+    u_short                              connections;
+    ngx_slab_pool_t                     *shpool;
     ngx_http_limit_traffic_rate_node_t  *lr;
 
     if (ctx->node == NULL) {
@@ -391,10 +395,12 @@ ngx_http_limit_traffic_rate_update(ngx_http_request_t *r,
     ngx_shmtx_lock(&shpool->mutex);
 
     lr = (ngx_http_limit_traffic_rate_node_t *) &ctx->node->color;
-    r->limit_rate = ngx_http_limit_traffic_rate_share(ctx->limit, lr->conn);
-    r->limit_rate_set = 1;
+    connections = lr->conn;
 
     ngx_shmtx_unlock(&shpool->mutex);
+
+    r->limit_rate = ngx_http_limit_traffic_rate_share(ctx->limit, connections);
+    r->limit_rate_set = 1;
 }
 
 
@@ -403,10 +409,10 @@ ngx_http_limit_traffic_rate_cleanup(void *data)
 {
     ngx_http_limit_traffic_rate_req_ctx_t  *rctx = data;
 
-    ngx_slab_pool_t                    *shpool;
-    ngx_rbtree_node_t                  *node;
-    ngx_http_limit_traffic_rate_ctx_t   *ctx;
-    ngx_http_limit_traffic_rate_node_t  *lr;
+    ngx_slab_pool_t                      *shpool;
+    ngx_rbtree_node_t                    *node;
+    ngx_http_limit_traffic_rate_ctx_t    *ctx;
+    ngx_http_limit_traffic_rate_node_t   *lr;
 
     node = rctx->node;
     if (node == NULL) {
