@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.3
+
+### Performance
+
+- Reuse the active connection count from admission to set the initial transfer rate. Response body processing still uses the current count.
+
 ## 2.1.2
 
 ### Maintenance
